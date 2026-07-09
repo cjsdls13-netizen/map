@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대륙별 국가 & 수도 매칭 게임</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+    :root {
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --primary-color: #3b82f6;
+      --primary-hover: #2563eb;
+      --success-color: #10b981;
+      --error-color: #ef4444;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* 게임 컨테이너 */
+    .game-container {
+      background-color: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 800px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 헤더 스타일 */
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    /* 대륙 선택 탭 */
+    .tab-container {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background-color: #f1f5f9;
+      color: var(--text-muted);
+      border: 2px dashed transparent;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      line-height: 1.2;
+    }
+
+    .tab-btn:hover {
+      background-color: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background-color: #eff6ff;
+      color: var(--primary-color);
+      border-color: var(--primary-color);
+      border-style: solid;
+    }
+
+    .tab-btn.completed .tab-title::after {
+      content: " ✅";
+      font-size: 0.8rem;
+    }
+
+    .tab-best-time {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--success-color);
+      margin-top: 2px;
+    }
+
+    /* 진행도 및 타이머 표시 */
+    .progress-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar-container {
+      flex-grow: 1;
+      height: 8px;
+      background-color: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background-color: var(--success-color);
+      transition: width 0.3s ease;
+    }
+
+    /* 타이머 스타일 */
+    .timer-display {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      background-color: #eff6ff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 85px;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .progress-text {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 45px;
+      text-align: right;
+    }
+
+    /* 매칭 보드 레이아웃 */
+    .matching-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    /* 컬럼 스타일 */
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .column-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 6px;
+    }
+
+    /* 카드 기본 디자인 */
+    .card {
+      background-color: var(--card-bg);
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 10px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+    }
+
+    /* 카드 상태에 따른 인터랙션 */
+    .card:hover:not(.matched):not(.selected) {
+      transform: translateY(-2px);
+      border-color: var(--primary-color);
+      box-shadow: var(--shadow-md);
+      color: var(--primary-color);
+    }
+
+    .card:active:not(.matched) {
+      transform: translateY(1px);
+    }
+
+    /* 선택된 카드 */
+    .card.selected {
+      border-color: var(--primary-color);
+      background-color: #eff6ff;
+      color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    /* 매칭 완료된 카드 */
+    .card.matched {
+      background-color: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #15803d;
+      opacity: 0.5;
+      cursor: default;
+      pointer-events: none;
+      transform: none;
+      text-decoration: line-through;
+    }
+
+    /* 틀렸을 때 카드 효과 */
+    .card.incorrect {
+      background-color: #fef2f2;
+      border-color: var(--error-color);
+      color: var(--error-color);
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* 쉐이크 애니메이션 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+
+    /* 게임 결과 / 오버레이 */
+    .result-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 10;
+    }
+
+    .result-screen.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .trophy-icon {
+      font-size: 4rem;
+      margin-bottom: 10px;
+      animation: pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0); }
+      100% { transform: scale(1); }
+    }
+
+    .result-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    /* 기록 출력 용 스타일 */
+    .result-time-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .time-badge {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      background-color: #eff6ff;
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .new-record-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: white;
+      background-color: var(--success-color);
+      padding: 3px 10px;
+      border-radius: 12px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.9; }
+    }
+
+    .result-text {
+      color: var(--text-muted);
+      margin-bottom: 25px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    /* 다시하기 버튼 */
+    .btn-reset {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 1.05rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(59, 130, 246, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-reset:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 12px rgba(59, 130, 246, 0.35);
+    }
+
+    /* 전체 초기화 액션 */
+    .footer-actions {
+      margin-top: 25px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-clear-all {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-decoration: underline;
+      transition: color 0.2s;
+    }
+
+    .btn-clear-all:hover {
+      color: var(--error-color);
+    }
+
+    /* 반응형 디자인 */
+    @media (max-width: 640px) {
+      .game-container {
+        padding: 16px;
+        border-radius: 16px;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      .tab-btn {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+      }
+      .matching-board {
+        gap: 10px;
+      }
+      .card {
+        padding: 8px 6px;
+        font-size: 0.85rem;
+        min-height: 42px;
+        border-radius: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <!-- 헤더 -->
+    <h1>🌍 대륙별 국가 & 수도 매칭</h1>
+    <div class="subtitle">지도를 완성하듯 대륙별 카드를 알맞게 연결해 보세요! (각 10개 세트)</div>
+
+    <!-- 대륙 네비게이션 탭 -->
+    <div class="tab-container" id="tabContainer">
+      <!-- JavaScript에서 동적으로 생성됩니다. -->
+    </div>
+
+    <!-- 진행바 및 타이머 -->
+    <div class="progress-wrapper">
+      <div class="progress-bar-container">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div class="timer-display" id="timerDisplay">⏱️ 00:00</div>
+      <div id="progressText" class="progress-text">0 / 10</div>
+    </div>
+
+    <!-- 매칭 보드 -->
+    <div class="matching-board">
+      <!-- 왼쪽: 국가 컬럼 -->
+      <div class="column">
+        <div class="column-title">국가</div>
+        <div id="countryContainer"></div>
+      </div>
+
+      <!-- 오른쪽: 수도 컬럼 -->
+      <div class="column">
+        <div class="column-title">수도</div>
+        <div id="capitalContainer"></div>
+      </div>
+    </div>
+
+    <!-- 게임 완료 시 오버레이 화면 -->
+    <div id="resultScreen" class="result-screen">
+      <div class="trophy-icon" id="resultIcon">🏆</div>
+      <div id="resultTitle" class="result-title">정말 대단해요!</div>
+      <div class="result-time-container">
+        <div class="time-badge" id="clearTimeBadge">소요 시간: 00초</div>
+        <div class="new-record-badge" id="newRecordBadge" style="display: none;">🎉 최고 기록 달성!</div>
+      </div>
+      <div id="resultText" class="result-text">성공! 모든 국가와 수도를 맞췄습니다.</div>
+      <button id="btnReset" class="btn-reset">다시 하기</button>
+    </div>
+
+    <!-- 하단 부가 기능 -->
+    <div class="footer-actions">
+      <button id="btnClearAll" class="btn-clear-all">🔄 전체 게임 기록 및 최고 시간 초기화</button>
+    </div>
+  </div>
+
+  <script>
+    // 대륙별 10개씩 매칭용 국가/수도 원본 데이터
+    const gameDatabase = {
+      asia: [
+        { id: 101, country: "대한민국", capital: "서울" },
+        { id: 102, country: "일본", capital: "도쿄" },
+        { id: 103, country: "중국", capital: "베이징" },
+        { id: 104, country: "인도", capital: "뉴델리" },
+        { id: 105, country: "베트남", capital: "하노이" },
+        { id: 106, country: "태국", capital: "방콕" },
+        { id: 107, country: "필리핀", capital: "마닐라" },
+        { id: 108, country: "싱가포르", capital: "싱가포르" },
+        { id: 109, country: "인도네시아", capital: "자카르타" },
+        { id: 110, country: "몽골", capital: "울란바토르" }
+      ],
+      europe: [
+        { id: 201, country: "프랑스", capital: "파리" },
+        { id: 202, country: "영국", capital: "런던" },
+        { id: 203, country: "독일", capital: "베를린" },
+        { id: 204, country: "이탈리아", capital: "로마" },
+        { id: 205, country: "스페인", capital: "마드리드" },
+        { id: 206, country: "스위스", capital: "베른" },
+        { id: 207, country: "네덜란드", capital: "암스테르담" },
+        { id: 208, country: "그리스", capital: "아테네" },
+        { id: 209, country: "오스트리아", capital: "빈" },
+        { id: 210, country: "스웨덴", capital: "스톡홀름" }
+      ],
+      americas: [
+        { id: 301, country: "미국", capital: "워싱턴 D.C." },
+        { id: 302, country: "캐나다", capital: "오타와" },
+        { id: 303, country: "멕시코", capital: "멕시코시티" },
+        { id: 304, country: "브라질", capital: "브라질리아" },
+        { id: 305, country: "아르헨티나", capital: "부에노스아이레스" },
+        { id: 306, country: "콜롬비아", capital: "보고타" },
+        { id: 307, country: "칠레", capital: "산티아고" },
+        { id: 308, country: "페루", capital: "리마" },
+        { id: 309, country: "쿠바", capital: "아바나" },
+        { id: 310, country: "우루과이", capital: "몬테비데오" }
+      ],
+      africa: [
+        { id: 401, country: "이집트", capital: "카이로" },
+        { id: 402, country: "남아프리카 공화국", capital: "프리토리아" },
+        { id: 403, country: "모로코", capital: "라바트" },
+        { id: 404, country: "케냐", capital: "나이로비" },
+        { id: 405, country: "나이지리아", capital: "아부자" },
+        { id: 406, country: "에티오피아", capital: "아디스아바바" },
+        { id: 407, country: "가나", capital: "아크라" },
+        { id: 408, country: "알제리", capital: "알제" },
+        { id: 409, country: "마다가스카르", capital: "안타나나리보" },
+        { id: 410, country: "세네갈", capital: "다카르" }
+      ],
+      oceania: [
+        { id: 501, country: "호주", capital: "캔버라" },
+        { id: 502, country: "뉴질랜드", capital: "웰링턴" },
+        { id: 503, country: "피지", capital: "수바" },
+        { id: 504, country: "파푸아뉴기니", capital: "포트모르즈비" },
+        { id: 505, country: "사모아", capital: "아피아" },
+        { id: 506, country: "솔로몬 제도", capital: "호니아라" },
+        { id: 507, country: "바누아투", capital: "포트빌라" },
+        { id: 508, country: "통가", capital: "누쿠알로파" },
+        { id: 509, country: "팔라우", capital: "응게룰무드" },
+        { id: 510, country: "마셜 제도", capital: "마주로" }
+      ]
+    };
+
+    const continents = [
+      { key: "asia", name: "아시아", emoji: "🌏" },
+      { key: "europe", name: "유럽", emoji: "🇪🇺" },
+      { key: "americas", name: "아메리카", emoji: "🌎" },
+      { key: "africa", name: "아프리카", emoji: "🌍" },
+      { key: "oceania", name: "오세아니아", emoji: "🇳🇿" }
+    ];
+
+    // 글로벌 상태 관리
+    let currentContinent = "asia";
+    let selectedCountryCard = null;
+    let selectedCapitalCard = null;
+    let matchedCount = 0;
+    const totalPairs = 10;
+
+    // 타이머 관련 변수
+    let timerInterval = null;
+    let secondsElapsed = 0;
+
+    // 대륙별 기록 관리 (로컬스토리지 이용)
+    let completedContinents = JSON.parse(localStorage.getItem('completed_continents')) || [];
+    let bestTimes = JSON.parse(localStorage.getItem('continent_best_times')) || {}; // 예: { asia: 12, europe: 15 }
+
+    // DOM 요소 선택
+    const tabContainer = document.getElementById('tabContainer');
+    const countryContainer = document.getElementById('countryContainer');
+    const capitalContainer = document.getElementById('capitalContainer');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const timerDisplay = document.getElementById('timerDisplay');
+    
+    const resultScreen = document.getElementById('resultScreen');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultText = document.getElementById('resultText');
+    const resultIcon = document.getElementById('resultIcon');
+    const clearTimeBadge = document.getElementById('clearTimeBadge');
+    const newRecordBadge = document.getElementById('newRecordBadge');
+    
+    const btnReset = document.getElementById('btnReset');
+    const btnClearAll = document.getElementById('btnClearAll');
+
+    // 시간 포맷 변환 함수 (초 -> 00:00 혹은 'X초')
+    function formatTimeDisplay(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function formatTimeLabel(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      if (minutes > 0) {
+        return `${minutes}분 ${seconds}초`;
+      }
+      return `${seconds}초`;
+    }
+
+    // 타이머 시작
+    function startTimer() {
+      clearInterval(timerInterval);
+      secondsElapsed = 0;
+      timerDisplay.textContent = "⏱️ 00:00";
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        timerDisplay.textContent = `⏱️ ${formatTimeDisplay(secondsElapsed)}`;
+      }, 1000);
+    }
+
+    // 타이머 일시정지
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    // 셔플 함수
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    // 대륙 네비게이션 탭 렌더링
+    function renderTabs() {
+      tabContainer.innerHTML = '';
+      continents.forEach(continent => {
+        const btn = document.createElement('button');
+        btn.classList.add('tab-btn');
+        if (continent.key === currentContinent) {
+          btn.classList.add('active');
+        }
+        if (completedContinents.includes(continent.key)) {
+          btn.classList.add('completed');
+        }
+
+        // 최고 기록 노출 라벨
+        const bestTime = bestTimes[continent.key];
+        const timeLabelHtml = bestTime 
+          ? `<span class="tab-best-time">⏱️ 최고 ${formatTimeLabel(bestTime)}</span>` 
+          : `<span class="tab-best-time" style="color: var(--text-muted);">미클리어</span>`;
+
+        btn.innerHTML = `
+          <span class="tab-title">${continent.emoji} ${continent.name}</span>
+          ${timeLabelHtml}
+        `;
+
+        btn.addEventListener('click', () => {
+          if (currentContinent !== continent.key) {
+            currentContinent = continent.key;
+            initGame();
+          }
+        });
+        tabContainer.appendChild(btn);
+      });
+    }
+
+    // 게임 초기화 및 시작
+    function initGame() {
+      selectedCountryCard = null;
+      selectedCapitalCard = null;
+      matchedCount = 0;
+      
+      updateProgressBar();
+      renderTabs();
+      resultScreen.classList.remove('show');
+
+      // 컨테이너 비우기
+      countryContainer.innerHTML = '';
+      capitalContainer.innerHTML = '';
+
+      // 현재 대륙 데이터 가져오기
+      const currentData = gameDatabase[currentContinent];
+
+      // 국가 데이터 셔플
+      const countries = currentData.map(item => ({ id: item.id, text: item.country }));
+      const shuffledCountries = shuffle([...countries]);
+
+      // 수도 데이터 셔플
+      const capitals = currentData.map(item => ({ id: item.id, text: item.capital }));
+      const shuffledCapitals = shuffle([...capitals]);
+
+      // DOM에 카드 렌더링
+      shuffledCountries.forEach(data => {
+        const card = createCard(data.text, 'country', data.id);
+        countryContainer.appendChild(card);
+      });
+
+      shuffledCapitals.forEach(data => {
+        const card = createCard(data.text, 'capital', data.id);
+        capitalContainer.appendChild(card);
+      });
+
+      // 타이머 시작!
+      startTimer();
+    }
+
+    // 카드 요소 제작
+    function createCard(text, type, id) {
+      const card = document.createElement('div');
+      card.classList.add('card');
+      card.textContent = text;
+      card.dataset.type = type;
+      card.dataset.id = id;
+
+      card.addEventListener('click', handleCardClick);
+      return card;
+    }
+
+    // 카드 클릭 제어
+    function handleCardClick(event) {
+      const clickedCard = event.currentTarget;
+
+      if (clickedCard.classList.contains('matched') || clickedCard.classList.contains('incorrect')) return;
+
+      const type = clickedCard.dataset.type;
+
+      if (type === 'country') {
+        if (selectedCountryCard) {
+          selectedCountryCard.classList.remove('selected');
+        }
+        selectedCountryCard = clickedCard;
+        selectedCountryCard.classList.add('selected');
+      } else {
+        if (selectedCapitalCard) {
+          selectedCapitalCard.classList.remove('selected');
+        }
+        selectedCapitalCard = clickedCard;
+        selectedCapitalCard.classList.add('selected');
+      }
+
+      // 두 카드가 모두 선택되었을 때 검사
+      if (selectedCountryCard && selectedCapitalCard) {
+        checkMatch();
+      }
+    }
+
+    // 매칭 판정 로직
+    function checkMatch() {
+      const countryId = selectedCountryCard.dataset.id;
+      const capitalId = selectedCapitalCard.dataset.id;
+
+      if (countryId === capitalId) {
+        // 성공 매칭
+        const card1 = selectedCountryCard;
+        const card2 = selectedCapitalCard;
+
+        card1.classList.remove('selected');
+        card2.classList.remove('selected');
+        card1.classList.add('matched');
+        card2.classList.add('matched');
+
+        matchedCount++;
+        updateProgressBar();
+
+        selectedCountryCard = null;
+        selectedCapitalCard = null;
+
+        // 대륙 완료 체크
+        if (matchedCount === totalPairs) {
+          stopTimer(); // 시간 측정 멈춤
+          
+          let isNewBest = false;
+          const prevBest = bestTimes[currentContinent];
+
+          // 기존 최고기록이 없었거나, 방금 클리어한 시간이 더 짧은 경우 기록 경신!
+          if (prevBest === undefined || secondsElapsed < prevBest) {
+            bestTimes[currentContinent] = secondsElapsed;
+            localStorage.setItem('continent_best_times', JSON.stringify(bestTimes));
+            isNewBest = true;
+          }
+
+          if (!completedContinents.includes(currentContinent)) {
+            completedContinents.push(currentContinent);
+            localStorage.setItem('completed_continents', JSON.stringify(completedContinents));
+          }
+
+          setTimeout(() => {
+            showResult(isNewBest, secondsElapsed);
+          }, 600);
+        }
+      } else {
+        // 매칭 오류
+        const card1 = selectedCountryCard;
+        const card2 = selectedCapitalCard;
+
+        card1.classList.add('incorrect');
+        card2.classList.add('incorrect');
+
+        selectedCountryCard = null;
+        selectedCapitalCard = null;
+
+        setTimeout(() => {
+          card1.classList.remove('selected', 'incorrect');
+          card2.classList.remove('selected', 'incorrect');
+        }, 500);
+      }
+    }
+
+    // 프로그레스 바 갱신
+    function updateProgressBar() {
+      const percentage = (matchedCount / totalPairs) * 100;
+      progressBar.style.width = `${percentage}%`;
+      progressText.textContent = `${matchedCount} / ${totalPairs}`;
+    }
+
+    // 결과창 표시
+    function showResult(isNewBest, finalSeconds) {
+      const activeContinentObj = continents.find(c => c.key === currentContinent);
+      
+      // 결과 소요 시간 및 배지 렌더링
+      clearTimeBadge.textContent = `소요 시간: ${formatTimeLabel(finalSeconds)}`;
+      if (isNewBest) {
+        newRecordBadge.style.display = "inline-block";
+        newRecordBadge.textContent = "🎉 새로운 최고 기록 달성!";
+      } else {
+        newRecordBadge.style.display = "inline-block";
+        newRecordBadge.style.backgroundColor = "var(--text-muted)";
+        newRecordBadge.textContent = `최고 기록: ${formatTimeLabel(bestTimes[currentContinent])}`;
+      }
+
+      // 전체 대륙 올클리어 여부 검사
+      if (completedContinents.length === continents.length) {
+        resultIcon.textContent = "👑";
+        resultTitle.textContent = "축하합니다! 지구 정복 완료!";
+        resultText.innerHTML = `모든 대륙(아시아, 유럽, 아메리카, 아프리카, 오세아니아)의 <br><b>총 50개 국가 & 수도</b>를 전부 완벽히 매칭하셨습니다!<br>당신은 명예로운 세계 지리 마스터입니다!`;
+      } else {
+        resultIcon.textContent = "🏆";
+        resultTitle.textContent = `${activeContinentObj.name} 정복 성공!`;
+        resultText.innerHTML = `대단해요! ${activeContinentObj.name} 대륙의 10개 국가와 수도를 <br>모두 매칭하는 데 성공하셨습니다.<br>다른 대륙도 지도를 밝혀보세요!`;
+      }
+      
+      resultScreen.classList.add('show');
+    }
+
+    // 전체 기록 초기화
+    function clearAllRecords() {
+      if (confirm('모든 클리어 기록 및 최고 시간 기록이 완전히 삭제됩니다. 초기화하시겠습니까?')) {
+        localStorage.removeItem('completed_continents');
+        localStorage.removeItem('continent_best_times');
+        completedContinents = [];
+        bestTimes = {};
+        initGame();
+      }
+    }
+
+    // 이벤트 바인딩 및 최초 로드
+    btnReset.addEventListener('click', initGame);
+    btnClearAll.addEventListener('click', clearAllRecords);
+
+    window.onload = function() {
+      initGame();
+    };
+  </script>
+</body>
+</html>
